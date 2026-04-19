@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PO Received - SCNN Business Workflow</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .po-card {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .po-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e0e0e0;
+            padding-bottom: 10px;
+            margin-bottom: 15px;
+        }
+        .po-number {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .status-received { background: #e3f2fd; color: #1976d2; }
+        .status-verified { background: #fff3e0; color: #f57c00; }
+        .status-approved { background: #e8f5e9; color: #388e3c; }
+        .status-invoiced { background: #c8e6c9; color: #2e7d32; }
+        .po-details-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        .po-detail-item label {
+            font-weight: 600;
+            color: #666;
+            display: block;
+            margin-bottom: 5px;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+        .po-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+        }
+        .btn-verify, .btn-approve, .btn-invoice, .btn-view, .btn-excel {
+            padding: 6px 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .btn-verify { background: #ff9800; color: white; }
+        .btn-approve { background: #4caf50; color: white; }
+        .btn-invoice { background: #2196f3; color: white; }
+        .btn-view { background: #6c757d; color: white; }
+        .btn-excel { background: #28a745; color: white; }
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            max-width: 600px;
+            margin: 50px auto;
+            padding: 30px;
+            border-radius: 10px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+        }
+        .form-actions {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+        .filters {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .filters input, .filters select {
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            flex: 1;
+        }
+        .btn-refresh {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-file-upload"></i>
+                <h1>Purchase Order Management</h1>
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <a href="index.html" class="active"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="inquiries.html"><i class="fas fa-envelope"></i> Inquiries</a>
+            <a href="quotation-generate.html"><i class="fas fa-file-invoice"></i> Quotation</a>
+            <a href="quotations-list.html"><i class="fas fa-list"></i> Quotations</a>
+            <a href="po-received.html"><i class="fas fa-file-upload"></i> PO Received</a>
+            <a href="invoice-create.html"><i class="fas fa-receipt"></i> Invoice</a>
+            <a href="customers.html"><i class="fas fa-users"></i> Customers</a>
+            <a href="suppliers.html"><i class="fas fa-truck"></i> Suppliers</a>
+            <a href="template-editor.php"><i class="fas fa-palette"></i> Invoice Design</a>
+            <a href="settings.php"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+
+        <div class="quick-actions" style="margin-bottom: 20px;">
+            <button onclick="openPOModal()" class="btn-primary">
+                <i class="fas fa-plus"></i> Record PO
+            </button>
+            <button onclick="loadPOs()" class="btn-refresh">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+
+        <div class="filters">
+            <input type="text" id="searchInput" placeholder="Search by PO #, Customer...">
+            <select id="statusFilter">
+                <option value="">All Status</option>
+                <option value="received">Received</option>
+                <option value="verified">Verified</option>
+                <option value="approved">Approved</option>
+                <option value="invoiced">Invoiced</option>
+            </select>
+        </div>
+
+        <div id="poList">
+            <div class="loading">Loading POs...</div>
+        </div>
+    </div>
+
+    <div id="poModal" class="modal">
+        <div class="modal-content">
+            <h3>Record Purchase Order</h3>
+            <form id="poForm">
+                <div class="form-group">
+                    <label>Select Inquiry</label>
+                    <select id="inquirySelect" required>
+                        <option value="">-- Select Inquiry --</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>PO Number *</label>
+                    <input type="text" id="poNumber" required>
+                </div>
+                <div class="form-group">
+                    <label>PO Date</label>
+                    <input type="date" id="poDate">
+                </div>
+                <div class="form-group">
+                    <label>PO Amount</label>
+                    <input type="number" id="poAmount" step="0.01">
+                </div>
+                <div class="form-group">
+                    <label>Notes</label>
+                    <textarea id="poNotes" rows="3"></textarea>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn-primary">Save PO</button>
+                    <button type="button" onclick="closePOModal()" class="btn-refresh">Cancel</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'includes/api.php';
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadPOs();
+            loadInquiries();
+            document.getElementById('searchInput').addEventListener('input', filterPOs);
+            document.getElementById('statusFilter').addEventListener('change', filterPOs);
+        });
+        
+        async function loadInquiries() {
+            try {
+                const response = await fetch(`${API_URL}?action=getInquiries`);
+                const data = await response.json();
+                if (data.success) {
+                    const select = document.getElementById('inquirySelect');
+                    data.data.forEach(inquiry => {
+                        if (inquiry.status === 'quoted') {
+                            const option = document.createElement('option');
+                            option.value = inquiry.id;
+                            option.textContent = `${inquiry.inquiry_no} - ${inquiry.customer_name}`;
+                            select.appendChild(option);
+                        }
+                    });
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        async function loadPOs() {
+            try {
+                const response = await fetch(`${API_URL}?action=getPOList`);
+                const data = await response.json();
+                if (data.success) {
+                    displayPOs(data.data);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('poList').innerHTML = '<div class="loading">Error loading POs</div>';
+            }
+        }
+        
+        function displayPOs(pos) {
+            const container = document.getElementById('poList');
+            if (!pos || pos.length === 0) {
+                container.innerHTML = '<div class="loading">No purchase orders recorded</div>';
+                return;
+            }
+            
+            container.innerHTML = pos.map(po => `
+                <div class="po-card">
+                    <div class="po-header">
+                        <span class="po-number">${escapeHtml(po.po_number || 'PO-' + po.inquiry_no)}</span>
+                        <span class="status-badge status-${po.status}">${po.status.toUpperCase()}</span>
+                    </div>
+                    <div class="po-details-grid">
+                        <div class="po-detail-item"><label>Inquiry #</label><span>${escapeHtml(po.inquiry_no)}</span></div>
+                        <div class="po-detail-item"><label>Customer</label><span>${escapeHtml(po.customer_name)}</span></div>
+                        <div class="po-detail-item"><label>PO Date</label><span>${formatDate(po.po_date)}</span></div>
+                        <div class="po-detail-item"><label>Amount</label><span>${formatNumber(po.po_amount)} ${po.po_currency || 'THB'}</span></div>
+                        <div class="po-detail-item"><label>Shipping</label><span>${escapeHtml(po.shipping_method || '-')}</span></div>
+                        <div class="po-detail-item"><label>Payment</label><span>${escapeHtml(po.payment_terms || '-')}</span></div>
+                        <div class="po-detail-item"><label>Expected Delivery</label><span>${formatDate(po.expected_delivery)}</span></div>
+                        <div class="po-detail-item"><label>Received Date</label><span>${formatDate(po.received_date)}</span></div>
+                    </div>
+                    <div class="po-actions">
+                        ${po.status === 'received' ? `<button onclick="updatePOStatus(${po.id}, 'verified')" class="btn-verify">Verify</button>` : ''}
+                        ${po.status === 'verified' ? `<button onclick="updatePOStatus(${po.id}, 'approved')" class="btn-approve">Approve</button>` : ''}
+                        ${po.status === 'approved' ? `<button onclick="generateInvoiceExcel(${po.id})" class="btn-excel">Generate Invoice Excel</button>` : ''}
+                        <button onclick="viewInquiry(${po.inquiry_id})" class="btn-view">View Inquiry</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        async function updatePOStatus(id, status) {
+            if (!confirm(`Mark this PO as ${status.toUpperCase()}?`)) return;
+            try {
+                const response = await fetch(`${API_URL}?action=updatePOStatus`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: id, status: status })
+                });
+                const result = await response.json();
+                if (result.success) {
+                    alert(`PO ${status.toUpperCase()}!`);
+                    loadPOs();
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        // ฟังก์ชัน Generate Invoice Excel
+        function generateInvoiceExcel(poId) {
+            if (!confirm('Generate Excel invoice from this PO?')) return;
+            
+            // ดึง inquiry_id จาก PO ID
+            fetch(`${API_URL}?action=getPODetails&id=${poId}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        window.location.href = `generate-invoice-excel.php?inquiry_id=${data.data.inquiry_id}`;
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                })
+                .catch(err => {
+                    console.error('Error:', err);
+                    alert('Error generating invoice');
+                });
+        }
+        
+        function viewInquiry(id) {
+            window.location.href = `inquiry-view.html?id=${id}`;
+        }
+        
+        async function savePO(event) {
+            event.preventDefault();
+            
+            const formData = new FormData();
+            formData.append('inquiry_id', document.getElementById('inquirySelect').value);
+            formData.append('po_number', document.getElementById('poNumber').value);
+            formData.append('po_date', document.getElementById('poDate').value);
+            formData.append('po_amount', document.getElementById('poAmount').value);
+            formData.append('notes', document.getElementById('poNotes').value);
+            
+            if (!formData.get('inquiry_id')) {
+                alert('Please select an inquiry');
+                return;
+            }
+            
+            if (!formData.get('po_number')) {
+                alert('Please enter PO number');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}?action=savePO`, {
+                    method: 'POST',
+                    body: formData
+                });
+                const result = await response.json();
+                if (result.success) {
+                    alert('PO recorded successfully!');
+                    closePOModal();
+                    loadPOs();
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error saving PO');
+            }
+        }
+        
+        function openPOModal() {
+            document.getElementById('poModal').style.display = 'block';
+            document.getElementById('poDate').value = new Date().toISOString().split('T')[0];
+        }
+        
+        function closePOModal() {
+            document.getElementById('poModal').style.display = 'none';
+            document.getElementById('poForm').reset();
+        }
+        
+        function filterPOs() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const cards = document.querySelectorAll('.po-card');
+            cards.forEach(card => {
+                const text = card.textContent.toLowerCase();
+                const status = card.querySelector('.status-badge').textContent.toLowerCase();
+                const matchSearch = text.includes(searchTerm);
+                const matchStatus = !statusFilter || status === statusFilter;
+                card.style.display = matchSearch && matchStatus ? 'block' : 'none';
+            });
+        }
+        
+        function formatNumber(num) {
+            return parseFloat(num).toLocaleString('en-US', { minimumFractionDigits: 2 });
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            return new Date(dateString).toLocaleDateString();
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        document.getElementById('poForm').addEventListener('submit', savePO);
+    </script>
+</body>
+</html>

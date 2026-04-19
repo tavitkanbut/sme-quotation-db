@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Generate Quotation - SCNN Business Workflow</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .quotation-generator {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+        
+        .form-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .preview-panel {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            position: sticky;
+            top: 20px;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .items-section {
+            margin-top: 20px;
+        }
+        
+        .item-row {
+            display: grid;
+            grid-template-columns: 3fr 0.8fr 1fr 0.8fr 0.5fr;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        .item-row input, .item-row textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .item-description-field textarea {
+            height: 60px;
+            resize: vertical;
+        }
+        
+        .add-item-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .remove-item {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .quotation-preview {
+            font-family: 'Arial', sans-serif;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        
+        .company-header {
+            text-align: center;
+            border-bottom: 1px solid #000;
+            padding-bottom: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .company-name {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        
+        .company-address {
+            font-size: 10px;
+            color: #666;
+        }
+        
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .info-row {
+            display: flex;
+            margin-bottom: 5px;
+        }
+        
+        .info-label {
+            width: 100px;
+            font-weight: bold;
+        }
+        
+        .info-value {
+            flex: 1;
+        }
+        
+        .customer-box {
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 20px;
+            background: #f9f9f9;
+        }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+        }
+        
+        .items-table th,
+        .items-table td {
+            border: 1px solid #ccc;
+            padding: 8px;
+            vertical-align: top;
+        }
+        
+        .items-table th {
+            background: #f0f0f0;
+            font-weight: bold;
+            text-align: center;
+        }
+        
+        .items-table td {
+            text-align: left;
+        }
+        
+        .items-table td:first-child {
+            text-align: left;
+        }
+        
+        .totals-table {
+            width: 300px;
+            margin-left: auto;
+            border-collapse: collapse;
+        }
+        
+        .totals-table td {
+            padding: 5px;
+        }
+        
+        .totals-table td:first-child {
+            font-weight: bold;
+        }
+        
+        .grand-total {
+            font-size: 14px;
+            font-weight: bold;
+            border-top: 2px solid #000;
+        }
+        
+        .signature-section {
+            margin-top: 40px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+        }
+        
+        .action-buttons {
+            margin-top: 20px;
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
+        }
+        
+        @media (max-width: 1024px) {
+            .quotation-generator {
+                grid-template-columns: 1fr;
+            }
+            .preview-panel {
+                position: static;
+            }
+        }
+        
+        @media print {
+            .form-panel, .main-nav, header, .action-buttons {
+                display: none;
+            }
+            .preview-panel {
+                position: static;
+                padding: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-file-invoice-dollar"></i>
+                <h1>Quotation Generator</h1>
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <a href="index.html" class="active"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="inquiries.html"><i class="fas fa-envelope"></i> Inquiries</a>
+            <a href="quotation-generate.html"><i class="fas fa-file-invoice"></i> Quotation</a>
+            <a href="quotations-list.html"><i class="fas fa-list"></i> Quotations</a>
+            <a href="po-received.html"><i class="fas fa-file-upload"></i> PO Received</a>
+            <a href="invoice-create.html"><i class="fas fa-receipt"></i> Invoice</a>
+            <a href="customers.html"><i class="fas fa-users"></i> Customers</a>
+            <a href="suppliers.html"><i class="fas fa-truck"></i> Suppliers</a>
+            <a href="template-editor.php"><i class="fas fa-palette"></i> Invoice Design</a>
+            <a href="settings.php"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+
+        <div class="quotation-generator">
+            <!-- Left Panel: Form -->
+            <div class="form-panel">
+                <h2><i class="fas fa-edit"></i> Quotation Details</h2>
+                
+                <div class="form-group">
+                    <label>Select Inquiry</label>
+                    <select id="inquirySelect" onchange="loadInquiryData()">
+                        <option value="">-- Select an inquiry --</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Quotation No.</label>
+                    <input type="text" id="quotationNo" placeholder="e.g., Q060817F">
+                </div>
+
+                <div class="form-group">
+                    <label>Sales Person</label>
+                    <input type="text" id="salesPerson" placeholder="Sales Person">
+                </div>
+
+                <div class="form-group">
+                    <label>Currency</label>
+                    <select id="currency" onchange="updateCurrency()">
+                        <option value="THB">THB - Thai Baht (฿)</option>
+                        <option value="USD">USD - US Dollar ($)</option>
+                        <option value="EUR">EUR - Euro (€)</option>
+                        <option value="CNY">CNY - Chinese Yuan (¥)</option>
+                        <option value="JPY">JPY - Japanese Yen (¥)</option>
+                        <option value="GBP">GBP - British Pound (£)</option>
+                    </select>
+                </div>
+
+                <div id="exchangeRateRow" style="display: none;">
+                    <div class="form-group">
+                        <label>Exchange Rate (to THB)</label>
+                        <input type="number" id="exchangeRate" step="0.0001" value="1.0000">
+                        <small>Example: 34.50 = 1 USD = 34.50 THB</small>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Credit Term</label>
+                    <input type="text" id="creditTerm" value="60 days">
+                </div>
+
+                <div class="form-group">
+                    <label>PO No. (if any)</label>
+                    <input type="text" id="poNumber" placeholder="Customer PO number">
+                </div>
+
+                <div class="form-group">
+                    <label>Delivery Time</label>
+                    <input type="text" id="deliveryTime" value="10 weeks after receipt of purchase order">
+                </div>
+
+                <div class="form-group">
+                    <label>Pricing Valid (days)</label>
+                    <input type="text" id="validDays" value="60">
+                </div>
+
+                <div class="items-section">
+                    <p><i class="fas fa-info-circle"></i> Items are loaded from the selected inquiry and shown in the preview panel.</p>
+                </div>
+
+                <div class="form-group">
+                    <label>Terms & Conditions</label>
+                    <textarea id="terms" rows="3">50% down payment and 50% before delivery.</textarea>
+                </div>
+
+                <div class="action-buttons">
+                    <button class="btn-primary" onclick="updatePreview()">
+                        <i class="fas fa-eye"></i> Refresh Preview
+                    </button>
+                    <button class="btn-success" onclick="saveQuotation()">
+                        <i class="fas fa-save"></i> Save Quotation
+                    </button>
+                    <button class="btn-info" onclick="createDraft()">
+                        <i class="fas fa-file-alt"></i> Save as Draft
+                    </button>
+                    <button class="btn-primary" onclick="printQuotation()" style="background: #dc3545;">
+                        <i class="fas fa-print"></i> Print Quotation
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Right Panel: Preview -->
+            <div class="preview-panel">
+                <h2><i class="fas fa-eye"></i> Quotation Preview</h2>
+                <div id="quotationPreview" style="border: 1px solid #ddd; padding: 10px; min-height: 500px; overflow: auto; background: white;">
+                    <div class="loading">Select an inquiry to see preview...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'includes/api.php';
+        let currentInquiry = null;
+        let items = [];
+
+        function addItem() {
+            const container = document.getElementById('itemsContainer');
+            const newItem = document.createElement('div');
+            newItem.className = 'item-row';
+            newItem.innerHTML = `
+                <textarea placeholder="Item/Service description" class="item-desc" rows="2" required></textarea>
+                <input type="number" placeholder="Quantity" class="item-qty" value="1" min="1" step="1">
+                <input type="number" placeholder="Unit Price" class="item-price" step="0.01" min="0">
+                <button type="button" class="remove-item" onclick="removeItem(this)">✖</button>
+            `;
+            
+            const inputs = newItem.querySelectorAll('input, textarea');
+            inputs.forEach(input => {
+                input.addEventListener('input', calculateTotals);
+            });
+            
+            container.appendChild(newItem);
+            calculateTotals();
+        }
+
+        function removeItem(button) {
+            const itemRow = button.closest('.item-row');
+            if (document.querySelectorAll('.item-row').length > 1) {
+                itemRow.remove();
+                calculateTotals();
+            } else {
+                alert('At least one item is required');
+            }
+        }
+
+        function calculateTotals() {
+            let subtotal = 0;
+            const items = document.querySelectorAll('.item-row');
+            items.forEach(item => {
+                const qty = parseFloat(item.querySelector('.item-qty').value) || 0;
+                const price = parseFloat(item.querySelector('.item-price').value) || 0;
+                subtotal += qty * price;
+            });
+            
+            const vatRate = 7;
+            const vatAmount = subtotal * (vatRate / 100);
+            const grandTotal = subtotal + vatAmount;
+            
+            if (typeof updatePreview === 'function') {
+                updatePreview();
+            }
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const inquiryId = urlParams.get('id');
+            
+            if (inquiryId) {
+                loadInquiries().then(() => {
+                    const select = document.getElementById('inquirySelect');
+                    select.value = inquiryId;
+                    loadInquiryData();
+                });
+            } else {
+                loadInquiries();
+            }
+            
+            const today = new Date();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const day = String(today.getDate()).padStart(2, '0');
+            document.getElementById('quotationNo').value = `Q${month}${day}${today.getFullYear().toString().slice(-2)}F`;
+            
+            addItem();
+            updatePreview();
+
+            const salesPersonInput = document.getElementById('salesPerson');
+            if (salesPersonInput) {
+                salesPersonInput.addEventListener('change', async () => {
+                    if (currentInquiry) {
+                        const result = await generateQuotationNumber(
+                            currentInquiry.id, 
+                            document.getElementById('salesPerson').value,
+                            currentInquiry.customer_name || currentInquiry.customer_company
+                        );
+                        document.getElementById('quotationNo').value = result.number;
+                        updatePreview();
+                    }
+                });
+            }
+        });
+
+        async function loadSettings() {
+            try {
+                const response = await fetch(`${API_URL}?action=getSettings`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    if (data.data.default_credit_term) {
+                        document.getElementById('creditTerm').value = data.data.default_credit_term;
+                    }
+                    if (data.data.default_lead_time) {
+                        document.getElementById('deliveryTime').value = data.data.default_lead_time;
+                    }
+                    if (data.data.default_valid_days) {
+                        document.getElementById('validDays').value = data.data.default_valid_days;
+                    }
+                    if (data.data.default_payment_terms) {
+                        document.getElementById('terms').value = data.data.default_payment_terms;
+                    }
+                    if (data.data.default_currency) {
+                        document.getElementById('currency').value = data.data.default_currency;
+                        updateCurrency();
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading settings:', error);
+            }
+        }
+
+        async function loadInquiries() {
+            try {
+                const response = await fetch(`${API_URL}?action=getInquiries`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const select = document.getElementById('inquirySelect');
+                    select.innerHTML = '<option value="">-- Select an inquiry --</option>';
+                    
+                    data.data.forEach(inquiry => {
+                        if (inquiry.status !== 'cancelled' && inquiry.status !== 'closed') {
+                            const option = document.createElement('option');
+                            option.value = inquiry.id;
+                            option.textContent = `${inquiry.inquiry_no} - ${inquiry.customer_name || inquiry.customer_email}`;
+                            select.appendChild(option);
+                        }
+                    });
+                    return true;
+                }
+            } catch (error) {
+                console.error('Error loading inquiries:', error);
+            }
+            return false;
+        }
+
+        async function loadInquiryData() {
+            const inquiryId = document.getElementById('inquirySelect').value;
+            console.log('loadInquiryData called with ID:', inquiryId);
+            
+            if (!inquiryId) return;
+            
+            try {
+                const response = await fetch(`${API_URL}?action=getInquiryDetails&id=${inquiryId}`);
+                const data = await response.json();
+                
+                console.log('API Response:', data);
+                
+                if (data.success) {
+                    currentInquiry = data.data;
+                    console.log('Salesperson from API:', currentInquiry.salesperson_name);
+                    
+                    // Load items from inquiry into quotation items
+                    if (currentInquiry.items && currentInquiry.items.length > 0) {
+                        items = [];
+                        currentInquiry.items.forEach(item => {
+                            items.push({
+                                description: item.description,
+                                quantity: item.quantity,
+                                unit_price: item.unit_price,
+                                discount: 0
+                            });
+                        });
+                        displayItems();
+                        calculateTotals();
+                    }
+                    
+                    // Set salesperson
+                    const salesPersonField = document.getElementById('salesPerson');
+                    if (salesPersonField && currentInquiry.salesperson_name) {
+                        salesPersonField.value = currentInquiry.salesperson_name;
+                        console.log('Salesperson field set to:', salesPersonField.value);
+                    }
+                    
+                    // Generate quotation number
+                    const salesPerson = salesPersonField ? salesPersonField.value : '';
+                    const customerName = currentInquiry.customer_name || currentInquiry.customer_company;
+                    const result = await generateQuotationNumber(inquiryId, salesPerson, customerName);
+                    document.getElementById('quotationNo').value = result.number;
+                    
+                    // Update preview
+                    updatePreview();
+                }
+            } catch (error) {
+                console.error('Error loading inquiry:', error);
+            }
+        }
+
+        function updatePreview() {
+            const preview = document.getElementById('quotationPreview');
+            const today = new Date();
+            const formattedDate = `${today.getMonth()+1}/${today.getDate()}/${today.getFullYear()}`;
+            
+            let subtotal = 0;
+            items.forEach(item => {
+                const total = item.quantity * item.unit_price * (1 - (item.discount / 100));
+                subtotal += total;
+            });
+            
+            const vatRate = 7;
+            const vatAmount = subtotal * (vatRate / 100);
+            const grandTotal = subtotal + vatAmount;
+            const amountWords = numberToThaiBaht(grandTotal);
+            
+            // Get company info from settings (use current values)
+            const companyName = document.getElementById('companyName')?.value || 'SC Co.,ltd.';
+            const companyAddress = document.getElementById('companyAddress')?.value || '88/888 Moo 8, T LongMuang, U LongMuang, Bankok Thailand';
+            const companyPhone = document.getElementById('companyPhone')?.value || '088-888-888';
+            const companyTax = document.getElementById('companyTax')?.value || '12345678';
+            
+            preview.innerHTML = `
+                <div class="quotation-preview">
+                    <!-- Company Header -->
+                    <div class="company-header" style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #000; padding-bottom: 15px; margin-bottom: 20px;">
+                        <div class="company-info" style="text-align: left;">
+                            <div class="company-name" style="font-size: 18px; font-weight: bold;">${escapeHtml(companyName)}</div>
+                            <div class="company-address" style="font-size: 9px; color: #666; margin-top: 5px;">
+                                ${escapeHtml(companyAddress)}<br>
+                                Tel: ${escapeHtml(companyPhone)} | Tax ID: ${escapeHtml(companyTax)}
+                            </div>
+                        </div>
+                        <div class="logo-area" style="text-align: right;">
+                            <img src="uploads/logo.png" alt="Logo" style="max-height: 60px; max-width: 150px;">
+                        </div>
+                    </div>
+                    
+                    <!-- QUOTATION Title -->
+                    <div class="quotation-title" style="text-align: right; font-size: 22px; font-weight: bold; margin: 15px 0;">QUOTATION</div>
+                    
+                    <!-- Customer Box -->
+                    <div class="customer-box" style="border: 1px solid #000; padding: 12px; margin: 15px 0; background: #fafafa;">
+                        <strong>Customer :</strong> ${currentInquiry ? escapeHtml(currentInquiry.customer_name || currentInquiry.customer_email) : 'ABC CO.,LTD.'}<br>
+                        <strong>Address :</strong> ${currentInquiry ? (currentInquiry.address || 'Head Office : 8/8 Moo 8, Tambol Klong Tueng, Amphur Klongluang, Pathumthani Province 12120') : 'Head Office : 8/8 Moo 8, Tambol Klong Tueng, Amphur Klongluang, Pathumthani Province 12120'}<br>
+                        <strong>Tax ID :</strong> ${currentInquiry ? (currentInquiry.tax_id || '0115542883888') : '0115542883888'}<br>
+                        <strong>Phone :</strong> ${currentInquiry ? (currentInquiry.phone || '(662)- 888- 8888') : '(662)- 888- 8888'}
+                    </div>
+                    
+                    <!-- Info Table - Left aligned -->
+                    <table class="info-table" style="width: 100%; border-collapse: collapse; margin: 15px 0;">
+                        <tr>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px; background: #f5f5f5; font-weight: bold; width: 100px;">Date</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px;">${formattedDate}</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px; background: #f5f5f5; font-weight: bold; width: 100px;">Attn:</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px;">${currentInquiry ? escapeHtml(currentInquiry.contact_person || '-') : 'Mr ABC'}</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px; background: #f5f5f5; font-weight: bold; width: 100px;">PO No.</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px;">${document.getElementById('poNumber').value || '-'}</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px; background: #f5f5f5; font-weight: bold; width: 100px;">Credit Term</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px;">${document.getElementById('creditTerm').value}</td>
+                        </tr>
+                        <tr>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px; background: #f5f5f5; font-weight: bold;">Quotation No.</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px;">${document.getElementById('quotationNo').value}</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px; background: #f5f5f5; font-weight: bold;">Sales</td>
+                            <td style="border: 1px solid #ccc; padding: 6px 8px;">${document.getElementById('salesPerson').value}</td>
+                            <td colspan="4"></td>
+                        </tr>
+                    </table>
+                    
+                    <!-- Items Table -->
+                    <table class="items-table" style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+                        <thead>
+                            <tr>
+                                <th style="border: 1px solid #000; padding: 8px; text-align: left;">Item</th>
+                                <th style="border: 1px solid #000; padding: 8px; text-align: left;">Description</th>
+                                <th style="border: 1px solid #000; padding: 8px; text-align: center;">Quantity SET</th>
+                                <th style="border: 1px solid #000; padding: 8px; text-align: right;">Unit Price (Baht)</th>
+                                <th style="border: 1px solid #000; padding: 8px; text-align: right;">Amount (Baht)</th>
+                            </thead>
+                        <tbody>
+                            ${items.map((item, idx) => {
+                                const amount = item.quantity * item.unit_price;
+                                const lines = item.description.split('\n');
+                                return `
+                                    <tr>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: center;">${idx + 1}</td>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: left;">${lines.map(line => `<div>${escapeHtml(line)}</div>`).join('')}</td>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: center;">${item.quantity}</td>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: right;">${formatNumber(item.unit_price)}</td>
+                                        <td style="border: 1px solid #000; padding: 8px; text-align: right;">${formatNumber(amount)}</td>
+                                    </tr>
+                                `;
+                            }).join('')}
+                        </tbody>
+                    </table>
+                    
+                    <!-- Delivery & Terms -->
+                    <div style="margin: 15px 0;">
+                        <strong>Delivery :</strong> ${document.getElementById('deliveryTime').value}<br>
+                        <strong>Pricing is valid for ${document.getElementById('validDays').value} days</strong> TERMS: ${document.getElementById('terms').value}<br>
+                        <em>to be reconfirmed when placing order</em>
+                    </div>
+                    
+                    <!-- Totals -->
+                    <table class="totals-table" style="width: 280px; margin-left: auto; border-collapse: collapse;">
+                        <tr><td style="padding: 5px;">Total</td><td style="text-align: right;">${formatNumber(subtotal)}</td></tr>
+                        <tr><td style="padding: 5px;">Discount</td><td style="text-align: right;">0.00</td></tr>
+                        <tr><td style="padding: 5px;">Grand Total</td><td style="text-align: right;">${formatNumber(subtotal)}</td></tr>
+                        <tr><td style="padding: 5px;">Vat 7%</td><td style="text-align: right;">${formatNumber(vatAmount)}</td></tr>
+                        <tr class="grand-total" style="border-top: 2px solid #000;"><td style="padding: 5px;"><strong>Net Price</strong></td><td style="text-align: right;"><strong>${formatNumber(grandTotal)}</strong></td></tr>
+                    </table>
+                    
+                    <div class="amount-words" style="margin-top: 15px; padding: 8px; background: #f9f9f9; font-weight: bold;">
+                        ${amountWords}
+                    </div>
+                    
+                    <!-- Signature Section -->
+                    <div class="signature-section" style="display: flex; justify-content: space-between; margin-top: 50px;">
+                        <div class="signature-box" style="text-align: center; width: 250px;">
+                            <div class="signature-line" style="margin-top: 40px; border-top: 1px solid #000; width: 200px; margin-left: auto; margin-right: auto;"></div>
+                            <div class="signature-label">for Customer</div>
+                            <div class="signature-label">Confirm the order by this quotation.</div>
+                            <div class="signature-label" style="margin-top:15px">Signature</div>
+                            <div class="signature-label">(Buyer)</div>
+                            <div class="signature-label">Date</div>
+                        </div>
+                        <div class="signature-box" style="text-align: center; width: 250px;">
+                            <div class="signature-line" style="margin-top: 40px; border-top: 1px solid #000; width: 200px; margin-left: auto; margin-right: auto;"></div>
+                            <div class="signature-label">for SC Co.,ltd.</div>
+                            <div class="signature-label" style="margin-top:15px">Managing Director</div>
+                            <div class="signature-label">(Authorized Director)</div>
+                            <div class="signature-label">Date</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        function formatNumber(num) {
+            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function numberToThaiBaht(amount) {
+            const baht = Math.floor(amount);
+            const satang = Math.round((amount - baht) * 100);
+            let bahtText = numberToWords(baht) + 'Baht';
+            if (satang > 0) {
+                bahtText += ' ' + numberToWords(satang) + 'Satang';
+            } else {
+                bahtText += ' Only';
+            }
+            return bahtText;
+        }
+
+        function numberToWords(num) {
+            if (num === 0) return 'Zero';
+            const units = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'];
+            const teens = ['Ten', 'Eleven', 'Twelve', 'Thirteen', 'Fourteen', 'Fifteen', 'Sixteen', 'Seventeen', 'Eighteen', 'Nineteen'];
+            const tens = ['', '', 'Twenty', 'Thirty', 'Forty', 'Fifty', 'Sixty', 'Seventy', 'Eighty', 'Ninety'];
+            
+            if (num < 10) return units[num];
+            if (num < 20) return teens[num - 10];
+            if (num < 100) return tens[Math.floor(num / 10)] + (num % 10 ? ' ' + units[num % 10] : '');
+            if (num < 1000) return units[Math.floor(num / 100)] + ' Hundred' + (num % 100 ? ' ' + numberToWords(num % 100) : '');
+            if (num < 1000000) return numberToWords(Math.floor(num / 1000)) + ' Thousand' + (num % 1000 ? ' ' + numberToWords(num % 1000) : '');
+            return numberToWords(Math.floor(num / 1000000)) + ' Million' + (num % 1000000 ? ' ' + numberToWords(num % 1000000) : '');
+        }
+
+        async function saveQuotation() {
+            if (!currentInquiry) {
+                alert('Please select an inquiry first');
+                return;
+            }
+            
+            const quotationData = {
+                inquiry_id: currentInquiry.id,
+                quotation_no: document.getElementById('quotationNo').value,
+                sales_person: document.getElementById('salesPerson').value,
+                credit_term: document.getElementById('creditTerm').value,
+                po_number: document.getElementById('poNumber').value,
+                delivery_time: document.getElementById('deliveryTime').value,
+                valid_days: document.getElementById('validDays').value,
+                terms: document.getElementById('terms').value,
+                items: items
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}?action=saveQuotation`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(quotationData)
+                });
+                
+                const data = await response.json();
+                if (data.success) {
+                    alert('Quotation saved successfully!');
+                    await updateInquiryStatus(currentInquiry.id, 'quoted');
+                } else {
+                    alert('Error: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error saving quotation');
+            }
+        }
+
+        async function updateInquiryStatus(inquiryId, status) {
+            try {
+                await fetch(`${API_URL}?action=updateInquiryStatus`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: inquiryId, status: status })
+                });
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        async function createDraft() {
+            const inquirySelect = document.getElementById('inquirySelect');
+            const inquiryId = inquirySelect.value;
+            
+            if (!inquiryId) {
+                alert('Please select an inquiry first');
+                return;
+            }
+            
+            alert('Saving as draft...');
+            
+            try {
+                await saveQuotationFirst(inquiryId);
+                alert('Quotation saved as draft! You can continue editing later.');
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error saving draft: ' + error.message);
+            }
+        }
+
+        async function printQuotation() {
+            const inquirySelect = document.getElementById('inquirySelect');
+            const inquiryId = inquirySelect.value;
+            
+            if (!inquiryId) {
+                alert('Please select an inquiry first');
+                return;
+            }
+            
+            try {
+                await saveQuotationFirst(inquiryId);
+                window.open(`generate-pdf.php?id=${inquiryId}`, '_blank');
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function saveQuotationFirst(inquiryId) {
+            const quotationNo = document.getElementById('quotationNo').value;
+            const validDays = document.getElementById('validDays').value;
+            const deliveryTime = document.getElementById('deliveryTime').value;
+            const terms = document.getElementById('terms').value;
+            const salesPerson = document.getElementById('salesPerson').value;
+            const creditTerm = document.getElementById('creditTerm').value;
+            const poNumber = document.getElementById('poNumber').value;
+            const currency = document.getElementById('currency').value;
+            const exchangeRate = document.getElementById('exchangeRate').value;
+            
+            const notesData = {
+                sales_person: salesPerson,
+                credit_term: creditTerm,
+                po_number: poNumber,
+                lead_time: deliveryTime,
+                payment_terms: terms,
+                currency: currency,
+                exchange_rate: exchangeRate
+            };
+            
+            const quotationData = {
+                inquiry_id: inquiryId,
+                quotation_no: quotationNo,
+                valid_days: validDays,
+                notes: JSON.stringify(notesData),
+                currency: currency,
+                exchange_rate: exchangeRate
+            };
+            
+            const response = await fetch(`${API_URL}?action=saveQuotation`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(quotationData)
+            });
+            
+            const data = await response.json();
+            
+            if (!data.success) {
+                throw new Error(data.message);
+            }
+            
+            return data;
+        }
+
+        async function generateQuotationNumber(inquiryId, salesPerson, customerName) {
+            try {
+                const response = await fetch(`${API_URL}?action=getQuotationFormat`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const format = data.data.format;
+                    const seqDigits = parseInt(data.data.sequence_digits) || 4;
+                    
+                    const today = new Date();
+                    const year = today.getFullYear().toString().slice(-2);
+                    const fullYear = today.getFullYear();
+                    const month = String(today.getMonth() + 1).padStart(2, '0');
+                    const day = String(today.getDate()).padStart(2, '0');
+                    
+                    const seqResponse = await fetch(`${API_URL}?action=getLastQuotationSeq&month=${year}${month}`);
+                    const seqData = await seqResponse.json();
+                    let sequence = (seqData.data.last_seq || 0) + 1;
+                    let seqStr = String(sequence).padStart(seqDigits, '0');
+                    
+                    let salesInitial = salesPerson ? salesPerson.charAt(0).toUpperCase() : 'S';
+                    let customerInitial = customerName ? customerName.charAt(0).toUpperCase() : 'C';
+                    
+                    let quotationNo = format
+                        .replace('{P}', 'Q')
+                        .replace('{S}', salesInitial)
+                        .replace('{YY}', year)
+                        .replace('{YYYY}', fullYear)
+                        .replace('{MM}', month)
+                        .replace('{DD}', day)
+                        .replace('{SEQ}', seqStr)
+                        .replace('{C}', customerInitial);
+                    
+                    return { number: quotationNo, sequence: sequence };
+                }
+            } catch (error) {
+                console.error('Error generating quotation number:', error);
+                const today = new Date();
+                const month = String(today.getMonth() + 1).padStart(2, '0');
+                const day = String(today.getDate()).padStart(2, '0');
+                return { number: `Q${month}${day}${today.getFullYear().toString().slice(-2)}F`, sequence: 1 };
+            }
+        }
+
+        async function updatePreview() {
+            const inquirySelect = document.getElementById('inquirySelect');
+            const inquiryId = inquirySelect.value;
+            const previewDiv = document.getElementById('quotationPreview');
+            
+            if (!inquiryId) {
+                previewDiv.innerHTML = '<div class="loading">Select an inquiry to see preview...</div>';
+                return;
+            }
+            
+            previewDiv.innerHTML = '<div class="loading">Loading preview...</div>';
+            
+            try {
+                const response = await fetch(`generate-pdf.php?id=${inquiryId}&preview=true`);
+                const html = await response.text();
+                previewDiv.innerHTML = html;
+            } catch (error) {
+                console.error('Error loading preview:', error);
+                previewDiv.innerHTML = '<div class="loading">Error loading preview. Click "Generate PDF" to see quotation.</div>';
+            }
+        }
+
+        function updateCurrency() {
+            const currency = document.getElementById('currency').value;
+            const exchangeRateRow = document.getElementById('exchangeRateRow');
+            const exchangeRateInput = document.getElementById('exchangeRate');
+            
+            if (currency === 'THB') {
+                exchangeRateRow.style.display = 'none';
+                exchangeRateInput.value = '1.0000';
+            } else {
+                exchangeRateRow.style.display = 'block';
+                const rates = {
+                    'USD': 34.50,
+                    'EUR': 37.20,
+                    'CNY': 4.78,
+                    'JPY': 0.23,
+                    'GBP': 43.50
+                };
+                exchangeRateInput.value = rates[currency] || 1.0000;
+            }
+            
+            if (typeof updatePreview === 'function') {
+                updatePreview();
+            }
+        }
+
+        function getCurrencySymbol(currency) {
+            const symbols = {
+                'THB': 'THB',
+                'USD': '$',
+                'EUR': '€',
+                'CNY': '¥',
+                'JPY': '¥',
+                'GBP': '£'
+            };
+            return symbols[currency] || 'THB';
+        }
+    </script>
+</body>
+</html>

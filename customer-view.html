@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Customer - SCNN Business Workflow</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .detail-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .detail-row {
+            display: flex;
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .detail-label {
+            width: 150px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .detail-value {
+            flex: 1;
+            color: #333;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: flex-end;
+        }
+        
+        .btn-edit {
+            background: #ff9800;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-back {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-new { background: #e3f2fd; color: #1976d2; }
+        .status-existing { background: #e8f5e9; color: #388e3c; }
+        .status-vip { background: #fff3e0; color: #f57c00; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-user-circle"></i>
+                <h1>Customer Details</h1>
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <a href="index.html"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="inquiries.html"><i class="fas fa-envelope"></i> Inquiries</a>
+            <a href="quotation-generate.html"><i class="fas fa-file-invoice"></i> Quotation</a>
+            <a href="customers.html"><i class="fas fa-users"></i> Customers</a>
+            <a href="suppliers.html"><i class="fas fa-truck"></i> Suppliers</a>
+            <a href="settings.php"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+
+        <div id="customerContent" class="detail-card">
+            <div class="loading">Loading customer details...</div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'includes/api.php';
+        const urlParams = new URLSearchParams(window.location.search);
+        const customerId = urlParams.get('id');
+        
+        if (!customerId) {
+            document.getElementById('customerContent').innerHTML = '<div class="error">No customer selected</div>';
+        } else {
+            loadCustomer();
+        }
+        
+        async function loadCustomer() {
+            try {
+                const response = await fetch(`${API_URL}?action=getCustomerDetails&id=${customerId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displayCustomer(data.data);
+                } else {
+                    document.getElementById('customerContent').innerHTML = '<div class="error">Customer not found</div>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('customerContent').innerHTML = '<div class="error">Error loading customer</div>';
+            }
+        }
+        
+        function displayCustomer(customer) {
+            const statusClass = `status-${customer.customer_type || 'new'}`;
+            const statusText = (customer.customer_type || 'new').charAt(0).toUpperCase() + (customer.customer_type || 'new').slice(1);
+            
+            const html = `
+                <h3><i class="fas fa-building"></i> Customer Information</h3>
+                <div class="detail-row">
+                    <div class="detail-label">Customer Code:</div>
+                    <div class="detail-value"><strong>${escapeHtml(customer.customer_code || '-')}</strong></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Company Name:</div>
+                    <div class="detail-value">${escapeHtml(customer.company_name)}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Contact Person:</div>
+                    <div class="detail-value">${escapeHtml(customer.contact_person || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Email:</div>
+                    <div class="detail-value">${escapeHtml(customer.email)}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Phone:</div>
+                    <div class="detail-value">${escapeHtml(customer.phone || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Tax ID:</div>
+                    <div class="detail-value">${escapeHtml(customer.tax_id || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Customer Type:</div>
+                    <div class="detail-value"><span class="status-badge ${statusClass}">${statusText}</span></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Address:</div>
+                    <div class="detail-value">${escapeHtml(customer.address || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Notes:</div>
+                    <div class="detail-value">${escapeHtml(customer.notes || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Created:</div>
+                    <div class="detail-value">${formatDate(customer.created_at)}</div>
+                </div>
+                
+                <div class="action-buttons">
+                    <a href="customer-edit.html?id=${customer.id}" class="btn-edit">
+                        <i class="fas fa-edit"></i> Edit Customer
+                    </a>
+                    <a href="customers.html" class="btn-back">
+                        <i class="fas fa-arrow-left"></i> Back to Customers
+                    </a>
+                </div>
+            `;
+            
+            document.getElementById('customerContent').innerHTML = html;
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            return new Date(dateString).toLocaleDateString();
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

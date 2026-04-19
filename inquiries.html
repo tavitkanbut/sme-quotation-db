@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Inquiries - SCNN Business Workflow</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .inquiry-detail {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+        .inquiry-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        .status-select {
+            padding: 5px 10px;
+            border-radius: 5px;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-envelope"></i>
+                <h1>Inquiry Management</h1>
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <a href="index.html" class="active"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="inquiries.html"><i class="fas fa-envelope"></i> Inquiries</a>
+            <a href="quotation-generate.html"><i class="fas fa-file-invoice"></i> Quotation</a>
+            <a href="quotations-list.html"><i class="fas fa-list"></i> Quotations</a>
+            <a href="po-received.html"><i class="fas fa-file-upload"></i> PO Received</a>
+            <a href="invoice-create.html"><i class="fas fa-receipt"></i> Invoice</a>
+            <a href="customers.html"><i class="fas fa-users"></i> Customers</a>
+            <a href="suppliers.html"><i class="fas fa-truck"></i> Suppliers</a>
+            <a href="template-editor.php"><i class="fas fa-palette"></i> Invoice Design</a>
+            <a href="settings.php"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+
+        <div class="quick-actions" style="margin-bottom: 20px;">
+            <button onclick="window.location.href='inquiry-create.html'" class="btn-primary">
+                <i class="fas fa-plus"></i> New Inquiry
+            </button>
+            <button onclick="refreshInquiries()" class="btn-refresh">
+                <i class="fas fa-sync-alt"></i> Refresh
+            </button>
+        </div>
+
+        <div class="filters">
+            <input type="text" id="searchInput" placeholder="Search by inquiry #, customer...">
+            <select id="statusFilter">
+                <option value="">All Status</option>
+                <option value="new">New</option>
+                <option value="quoted">Quoted</option>
+                <option value="po_received">PO Received</option>
+                <option value="processing">Processing</option>
+                <option value="shipped">Shipped</option>
+                <option value="invoiced">Invoiced</option>
+                <option value="paid">Paid</option>
+                <option value="closed">Closed</option>
+                <option value="cancelled">Cancelled</option>
+            </select>
+        </div>
+
+        <div class="inquiries-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Inquiry #</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Subject</th>
+                        <th>Total</th>
+                        <th>Status</th>
+                        <th>Aging</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="inquiriesTableBody">
+                    <tr><td colspan="8" class="loading">Loading inquiries...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'includes/api.php';
+        
+        // Helper function to format numbers with commas
+        function formatNumber(num) {
+            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        
+        // Color cache to avoid repeated API calls
+        let colorCache = {};
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadInquiries();
+            document.getElementById('searchInput').addEventListener('input', filterInquiries);
+            document.getElementById('statusFilter').addEventListener('change', filterInquiries);
+        });
+        
+        async function loadInquiries() {
+            try {
+                const response = await fetch(`${API_URL}?action=getInquiries`);
+                const data = await response.json();
+                if (data.success) {
+                    displayInquiries(data.data);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+            }
+        }
+        
+        async function getColorByAging(days) {
+            // Check cache first
+            if (colorCache[days]) {
+                return colorCache[days];
+            }
+            
+            try {
+                const response = await fetch(`${API_URL}?action=getAgingColor&days=${days}`);
+                const data = await response.json();
+                if (data.success) {
+                    colorCache[days] = data.data.color_code;
+                    return data.data.color_code;
+                }
+            } catch (error) {
+                console.error('Error getting color:', error);
+            }
+            
+            // Fallback colors if API fails
+            if (days >= 60) return '#f44336';
+            if (days >= 45) return '#ff9800';
+            if (days >= 30) return '#ffc107';
+            if (days >= 21) return '#ffd966';
+            if (days >= 14) return '#ffe6b3';
+            if (days >= 7) return '#fff3cd';
+            return '#ffffff';
+        }
+        
+        async function displayInquiries(inquiries) {
+            const tbody = document.getElementById('inquiriesTableBody');
+            if (!inquiries || inquiries.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="8" class="loading">No inquiries found</td></tr>';
+                return;
+            }
+            
+            // Get colors for all inquiries
+            const inquiriesWithColors = [];
+            for (const inquiry of inquiries) {
+                const agingDays = inquiry.aging_days || 0;
+                const colorCode = await getColorByAging(agingDays);
+                inquiriesWithColors.push({ ...inquiry, colorCode, agingDays });
+            }
+            
+            tbody.innerHTML = inquiriesWithColors.map(inquiry => {
+                const amount = formatNumber(parseFloat(inquiry.total_amount || 0));
+                const statusText = getStatusText(inquiry.status);
+                
+                return `
+                    <tr style="background-color: ${inquiry.colorCode}">
+                        <td><strong>${escapeHtml(inquiry.inquiry_no)}</strong></td>
+                        <td>${escapeHtml(inquiry.customer_name || inquiry.customer_email)}</td>
+                        <td>${formatDate(inquiry.inquiry_date)}</td>
+                        <td>${escapeHtml(inquiry.subject || '-')}</td>
+                        <td>${amount}</td>
+                        <td><span class="status-badge status-${inquiry.status}">${statusText}</span></td>
+                        <td>${inquiry.aging_days || 0} days</td>
+                        <td class="actions">
+                            <button onclick="viewInquiry(${inquiry.id})" class="action-btn btn-view">View</button>
+                            <button onclick="createQuotation(${inquiry.id})" class="action-btn btn-edit">Quote</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+        
+        function getStatusText(status) {
+            const statusMap = {
+                'new': 'New',
+                'quoted': 'Quoted',
+                'po_received': 'PO Received',
+                'processing': 'Processing',
+                'shipped': 'Shipped',
+                'invoiced': 'Invoiced',
+                'paid': 'Paid',
+                'closed': 'Closed',
+                'cancelled': 'Cancelled'
+            };
+            return statusMap[status] || status;
+        }
+        
+        function filterInquiries() {
+            loadInquiries();
+        }
+        
+        function refreshInquiries() {
+            loadInquiries();
+        }
+        
+        function viewInquiry(id) {
+            window.location.href = `inquiry-view.html?id=${id}`;
+        }
+        
+        function createQuotation(id) {
+            window.location.href = `quotation-generate.html?id=${id}`;
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            return new Date(dateString).toLocaleDateString();
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

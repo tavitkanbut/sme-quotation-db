@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>New Inquiry - SCNN Business Workflow</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .form-section {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        
+        .form-section h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .form-group {
+            margin-bottom: 15px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .items-section {
+            margin-top: 20px;
+        }
+        
+        .item-row {
+            display: grid;
+            grid-template-columns: 3fr 1fr 1fr 0.5fr;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        
+        .item-row textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            height: 60px;
+            resize: vertical;
+        }
+        
+        .item-row input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        
+        .add-item-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+        
+        .remove-item {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        
+        .form-actions {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .total-summary {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            text-align: right;
+            margin-top: 20px;
+        }
+        
+        .total-summary span {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .or-divider {
+            text-align: center;
+            margin: 15px 0;
+            font-weight: bold;
+            color: #999;
+            position: relative;
+        }
+        
+        .or-divider::before,
+        .or-divider::after {
+            content: "";
+            position: absolute;
+            top: 50%;
+            width: 45%;
+            height: 1px;
+            background: #e0e0e0;
+        }
+        
+        .or-divider::before {
+            left: 0;
+        }
+        
+        .or-divider::after {
+            right: 0;
+        }
+        
+        #existingCustomerSelect {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            background-color: white;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-plus-circle"></i>
+                <h1>Create New Inquiry</h1>
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <a href="index.html" class="active"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="inquiries.html"><i class="fas fa-envelope"></i> Inquiries</a>
+            <a href="quotation-generate.html"><i class="fas fa-file-invoice"></i> Quotation</a>
+            <a href="quotations-list.html"><i class="fas fa-list"></i> Quotations</a>
+            <a href="po-received.html"><i class="fas fa-file-upload"></i> PO Received</a>
+            <a href="invoice-create.html"><i class="fas fa-receipt"></i> Invoice</a>
+            <a href="customers.html"><i class="fas fa-users"></i> Customers</a>
+            <a href="suppliers.html"><i class="fas fa-truck"></i> Suppliers</a>
+            <a href="template-editor.php"><i class="fas fa-palette"></i> Invoice Design</a>
+            <a href="settings.php"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+
+        <form id="inquiryForm">
+            <!-- Customer Information -->
+            <div class="form-section">
+                <h3><i class="fas fa-user"></i> Customer Information</h3>
+                
+                <div class="form-group">
+                    <label>Select Existing Customer</label>
+                    <select id="existingCustomerSelect" onchange="loadCustomerDetails()">
+                        <option value="">-- Select existing customer --</option>
+                    </select>
+                </div>
+                
+                <div class="or-divider">OR</div>
+                
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Customer Name *</label>
+                        <input type="text" id="customerName" required placeholder="Enter customer name">
+                    </div>
+                    <div class="form-group">
+                        <label>Email *</label>
+                        <input type="email" id="customerEmail" required placeholder="customer@example.com">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Phone</label>
+                        <input type="tel" id="customerPhone" placeholder="Phone number">
+                    </div>
+                    <div class="form-group">
+                        <label>Company</label>
+                        <input type="text" id="customerCompany" placeholder="Company name">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Address</label>
+                        <textarea id="customerAddress" rows="2" placeholder="Customer address"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Inquiry Details -->
+            <div class="form-section">
+                <h3><i class="fas fa-info-circle"></i> Inquiry Details</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Inquiry Number</label>
+                        <input type="text" id="inquiryNo" readonly style="background: #f5f5f5;">
+                    </div>
+                    <div class="form-group">
+                        <label>Inquiry Date</label>
+                        <input type="text" id="inquiryDate" readonly style="background: #f5f5f5;">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Subject *</label>
+                        <input type="text" id="subject" required placeholder="Brief description of inquiry">
+                    </div>
+                    <div class="form-group">
+                        <label>Sales Person *</label>
+                        <select id="salesperson" required>
+                            <option value="">-- Select Sales Person --</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Priority</label>
+                        <select id="priority">
+                            <option value="normal">Normal</option>
+                            <option value="low">Low</option>
+                            <option value="high">High</option>
+                            <option value="urgent">Urgent</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea id="description" rows="3" placeholder="Detailed description of what customer needs..."></textarea>
+                </div>
+            </div>
+
+            <!-- Items Section -->
+            <div class="form-section">
+                <h3><i class="fas fa-boxes"></i> Items / Services</h3>
+                <div id="itemsContainer"></div>
+                <button type="button" class="add-item-btn" onclick="addItem()">
+                    <i class="fas fa-plus"></i> Add Item
+                </button>
+                
+                <div class="total-summary">
+                    Total Amount: <span id="totalAmount">0.00</span>
+                </div>
+            </div>
+
+            <!-- Notes -->
+            <div class="form-section">
+                <h3><i class="fas fa-sticky-note"></i> Additional Notes</h3>
+                <div class="form-group">
+                    <textarea id="notes" rows="3" placeholder="Any additional notes..."></textarea>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <button type="submit" class="btn-primary">
+                    <i class="fas fa-save"></i> Save Inquiry
+                </button>
+                <a href="inquiries.html" class="btn-secondary">
+                    <i class="fas fa-times"></i> Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const API_URL = 'includes/api.php';
+
+        async function loadSalespersons() {
+            try {
+                const response = await fetch(`${API_URL}?action=getSalespersons`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    const select = document.getElementById('salesperson');
+                    if (select) {
+                        data.data.forEach(salesperson => {
+                            const option = document.createElement('option');
+                            option.value = salesperson.id;
+                            option.textContent = salesperson.name;
+                            select.appendChild(option);
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading salespersons:', error);
+            }
+        }
+        // Generate sequential inquiry number per month
+        async function generateInquiryNo() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            
+            try {
+                const response = await fetch(`${API_URL}?action=getLastInquiryNo&year=${year}&month=${month}`);
+                const data = await response.json();
+                
+                let nextNumber = 1;
+                if (data.success && data.data.last_number) {
+                    nextNumber = data.data.last_number + 1;
+                }
+                
+                // Use 3-digit sequence (001, 002, etc.)
+                const sequence = String(nextNumber).padStart(4, '0');
+                return `INQ-${year}-${month}-${sequence}`;
+            } catch (error) {
+                console.error('Error generating inquiry number:', error);
+                // Fallback: random 3-digit
+                const random = Math.floor(Math.random() * 1000).toString().padStart(4, '0');
+                return `INQ-${year}-${month}-${random}`;
+            }
+        }
+
+        // Load existing customers into dropdown
+        async function loadExistingCustomers() {
+            try {
+                const response = await fetch(`${API_URL}?action=getCustomers`);
+                const data = await response.json();
+                
+                if (data.success && data.data && data.data.length > 0) {
+                    const select = document.getElementById('existingCustomerSelect');
+                    select.innerHTML = '<option value="">-- Select existing customer --</option>';
+                    
+                    data.data.forEach(customer => {
+                        const option = document.createElement('option');
+                        option.value = customer.id;
+                        const displayName = customer.company_name || customer.contact_person || customer.customer_name || customer.email;
+                        option.textContent = `${displayName} - ${customer.email}`;
+                        
+                        option.setAttribute('data-name', customer.contact_person || customer.customer_name || customer.company_name || '');
+                        option.setAttribute('data-email', customer.email);
+                        option.setAttribute('data-phone', customer.phone || '');
+                        option.setAttribute('data-company', customer.company_name || '');
+                        option.setAttribute('data-address', customer.address || '');
+                        
+                        select.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading customers:', error);
+            }
+        }
+
+        function loadCustomerDetails() {
+            const select = document.getElementById('existingCustomerSelect');
+            const selectedOption = select.options[select.selectedIndex];
+            
+            if (!selectedOption.value) {
+                document.getElementById('customerName').value = '';
+                document.getElementById('customerEmail').value = '';
+                document.getElementById('customerPhone').value = '';
+                document.getElementById('customerCompany').value = '';
+                document.getElementById('customerAddress').value = '';
+                return;
+            }
+            
+            document.getElementById('customerName').value = selectedOption.getAttribute('data-name') || '';
+            document.getElementById('customerEmail').value = selectedOption.getAttribute('data-email') || '';
+            document.getElementById('customerPhone').value = selectedOption.getAttribute('data-phone') || '';
+            document.getElementById('customerCompany').value = selectedOption.getAttribute('data-company') || '';
+            document.getElementById('customerAddress').value = selectedOption.getAttribute('data-address') || '';
+        }
+
+        function addItem() {
+            const container = document.getElementById('itemsContainer');
+            const newItem = document.createElement('div');
+            newItem.className = 'item-row';
+            newItem.innerHTML = `
+                <textarea placeholder="Item/Service description" class="item-desc" rows="2" required></textarea>
+                <input type="number" placeholder="Quantity" class="item-qty" value="1" min="1" step="1">
+                <input type="number" placeholder="Unit Price" class="item-price" step="0.01" min="0">
+                <button type="button" class="remove-item" onclick="removeItem(this)">✖</button>
+            `;
+            
+            const inputs = newItem.querySelectorAll('input, textarea');
+            inputs.forEach(input => {
+                input.addEventListener('input', calculateTotal);
+            });
+            
+            container.appendChild(newItem);
+            calculateTotal();
+        }
+
+        function removeItem(button) {
+            const itemRow = button.closest('.item-row');
+            if (document.querySelectorAll('.item-row').length > 1) {
+                itemRow.remove();
+                calculateTotal();
+            } else {
+                alert('At least one item is required');
+            }
+        }
+
+        function calculateTotal() {
+            let total = 0;
+            const items = document.querySelectorAll('.item-row');
+            items.forEach(item => {
+                const qty = parseFloat(item.querySelector('.item-qty').value) || 0;
+                const price = parseFloat(item.querySelector('.item-price').value) || 0;
+                total += qty * price;
+            });
+            document.getElementById('totalAmount').innerHTML = total.toFixed(2);
+        }
+
+        async function saveInquiry(event) {
+            event.preventDefault();
+            
+            // Get form values
+            const customer_name = document.getElementById('customerName').value;
+            const customer_email = document.getElementById('customerEmail').value;
+            const customer_phone = document.getElementById('customerPhone').value;
+            const customer_company = document.getElementById('customerCompany').value;
+            const customer_address = document.getElementById('customerAddress').value;
+            const salesperson_id = document.getElementById('salesperson').value;
+            const subject = document.getElementById('subject').value;
+            const description = document.getElementById('description').value;
+            const priority = document.getElementById('priority').value;
+            const notes = document.getElementById('notes').value;
+            const total_amount = parseFloat(document.getElementById('totalAmount').innerHTML);
+            
+            // Get items
+            const itemsList = [];
+            const itemsRows = document.querySelectorAll('.item-row');
+            let hasItems = false;
+            
+            for (let row of itemsRows) {
+                const desc = row.querySelector('.item-desc').value;
+                const qty = parseFloat(row.querySelector('.item-qty').value);
+                const price = parseFloat(row.querySelector('.item-price').value);
+                
+                if (desc && qty > 0 && price > 0) {
+                    hasItems = true;
+                    itemsList.push({
+                        description: desc,
+                        quantity: qty,
+                        unit_price: price,
+                        total_price: qty * price
+                    });
+                }
+            }
+            
+            if (!hasItems) {
+                alert('Please add at least one valid item');
+                return;
+            }
+            
+            if (!customer_name || !customer_email) {
+                alert('Please enter customer name and email');
+                return;
+            }
+            
+            if (!salesperson_id) {
+                alert('Please select a sales person');
+                return;
+            }
+            
+            if (!subject) {
+                alert('Please enter a subject for this inquiry');
+                return;
+            }
+            
+            // Generate inquiry number
+            const inquiry_no = await generateInquiryNo();
+            const today = new Date();
+            
+            const dataToSave = {
+                inquiry_no: inquiry_no,
+                salesperson_id: salesperson_id,
+                customer_name: customer_name,
+                customer_email: customer_email,
+                customer_phone: customer_phone,
+                customer_company: customer_company,
+                customer_address: customer_address,
+                inquiry_date: today.toISOString().split('T')[0],
+                subject: subject,
+                description: description,
+                priority: priority,
+                notes: notes,
+                total_amount: total_amount,
+                items: itemsList
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}?action=createInquiry`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dataToSave)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    alert(`Inquiry ${inquiry_no} created successfully!`);
+                    window.location.href = 'inquiries.html';
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error creating inquiry. Please check console.');
+            }
+        }
+
+        // Page Load
+        document.addEventListener('DOMContentLoaded', async () => {
+            const inquiryNo = await generateInquiryNo();
+            document.getElementById('inquiryNo').value = inquiryNo;
+            document.getElementById('inquiryDate').value = new Date().toISOString().split('T')[0];
+            loadExistingCustomers();
+            loadSalespersons();  // ← ADD THIS LINE
+            addItem();
+        });
+
+        // Form submission
+        document.getElementById('inquiryForm').addEventListener('submit', saveInquiry);
+    </script>
+</body>
+</html>

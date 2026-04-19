@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Supplier - SCNN Business Workflow</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .detail-card {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .detail-row {
+            display: flex;
+            margin-bottom: 15px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .detail-label {
+            width: 150px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .detail-value {
+            flex: 1;
+            color: #333;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: flex-end;
+        }
+        
+        .btn-edit {
+            background: #ff9800;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        
+        .btn-back {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 5px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-truck"></i>
+                <h1>Supplier Details</h1>
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <a href="index.html"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="inquiries.html"><i class="fas fa-envelope"></i> Inquiries</a>
+            <a href="quotation-generate.html"><i class="fas fa-file-invoice"></i> Quotation</a>
+            <a href="customers.html"><i class="fas fa-users"></i> Customers</a>
+            <a href="suppliers.html"><i class="fas fa-truck"></i> Suppliers</a>
+            <a href="settings.php"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+
+        <div id="supplierContent" class="detail-card">
+            <div class="loading">Loading supplier details...</div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'includes/api.php';
+        const urlParams = new URLSearchParams(window.location.search);
+        const supplierId = urlParams.get('id');
+        
+        if (!supplierId) {
+            document.getElementById('supplierContent').innerHTML = '<div class="error">No supplier selected</div>';
+        } else {
+            loadSupplier();
+        }
+        
+        async function loadSupplier() {
+            try {
+                const response = await fetch(`${API_URL}?action=getSupplierDetails&id=${supplierId}`);
+                const data = await response.json();
+                
+                if (data.success) {
+                    displaySupplier(data.data);
+                } else {
+                    document.getElementById('supplierContent').innerHTML = '<div class="error">Supplier not found</div>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('supplierContent').innerHTML = '<div class="error">Error loading supplier</div>';
+            }
+        }
+        
+        function displaySupplier(supplier) {
+            const html = `
+                <h3><i class="fas fa-building"></i> Supplier Information</h3>
+                <div class="detail-row">
+                    <div class="detail-label">Supplier Code:</div>
+                    <div class="detail-value"><strong>${escapeHtml(supplier.supplier_code || '-')}</strong></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Supplier Name:</div>
+                    <div class="detail-value">${escapeHtml(supplier.supplier_name)}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Contact Person:</div>
+                    <div class="detail-value">${escapeHtml(supplier.contact_person || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Email:</div>
+                    <div class="detail-value">${escapeHtml(supplier.email)}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Phone:</div>
+                    <div class="detail-value">${escapeHtml(supplier.phone || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Payment Terms:</div>
+                    <div class="detail-value">${escapeHtml(supplier.payment_terms || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Default Lead Time:</div>
+                    <div class="detail-value">${escapeHtml(supplier.lead_time_default || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Address:</div>
+                    <div class="detail-value">${escapeHtml(supplier.address || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Notes:</div>
+                    <div class="detail-value">${escapeHtml(supplier.notes || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Created:</div>
+                    <div class="detail-value">${formatDate(supplier.created_at)}</div>
+                </div>
+                
+                <div class="action-buttons">
+                    <a href="supplier-edit.html?id=${supplier.id}" class="btn-edit">
+                        <i class="fas fa-edit"></i> Edit Supplier
+                    </a>
+                    <a href="suppliers.html" class="btn-back">
+                        <i class="fas fa-arrow-left"></i> Back to Suppliers
+                    </a>
+                </div>
+            `;
+            
+            document.getElementById('supplierContent').innerHTML = html;
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            return new Date(dateString).toLocaleDateString();
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

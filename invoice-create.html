@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Invoice - SCNN Business Workflow</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .form-section {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        .form-section h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+            margin-top: 30px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            background: #6c757d;
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+        .invoice-summary {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            text-align: right;
+        }
+        .invoice-summary-row {
+            display: flex;
+            justify-content: flex-end;
+            padding: 8px 0;
+        }
+        .invoice-summary-row.total {
+            font-size: 18px;
+            font-weight: bold;
+            color: #667eea;
+            border-top: 2px solid #ddd;
+            margin-top: 10px;
+            padding-top: 10px;
+        }
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-receipt"></i>
+                <h1>Create Invoice</h1>
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <a href="index.html" class="active"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="inquiries.html"><i class="fas fa-envelope"></i> Inquiries</a>
+            <a href="quotation-generate.html"><i class="fas fa-file-invoice"></i> Quotation</a>
+            <a href="quotations-list.html"><i class="fas fa-list"></i> Quotations</a>
+            <a href="po-received.html"><i class="fas fa-file-upload"></i> PO Received</a>
+            <a href="invoice-create.html"><i class="fas fa-receipt"></i> Invoice</a>
+            <a href="customers.html"><i class="fas fa-users"></i> Customers</a>
+            <a href="suppliers.html"><i class="fas fa-truck"></i> Suppliers</a>
+            <a href="template-editor.php"><i class="fas fa-palette"></i> Invoice Design</a>
+            <a href="settings.php"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+
+        <form id="invoiceForm">
+            <div class="form-section">
+                <h3>Invoice Information</h3>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Invoice Number</label>
+                        <input type="text" id="invoiceNo" readonly style="background: #f5f5f5;">
+                    </div>
+                    <div class="form-group">
+                        <label>Invoice Date</label>
+                        <input type="date" id="invoiceDate">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Due Date</label>
+                        <input type="date" id="dueDate">
+                    </div>
+                    <div class="form-group">
+                        <label>Tax Rate (%)</label>
+                        <input type="number" id="taxRate" value="7" step="0.01">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3>Inquiry Details</h3>
+                <div id="inquiryInfo" class="loading">Loading inquiry details...</div>
+            </div>
+
+            <div class="form-section">
+                <h3>Items</h3>
+                <div id="itemsContainer"></div>
+            </div>
+
+            <div class="form-section">
+                <h3>Invoice Summary</h3>
+                <div class="invoice-summary">
+                    <div class="invoice-summary-row">
+                        <strong>Subtotal:</strong> <span id="subtotal">0.00</span>
+                    </div>
+                    <div class="invoice-summary-row">
+                        <strong>Tax (<span id="taxRateDisplay">7</span>%):</strong> <span id="taxAmount">0.00</span>
+                    </div>
+                    <div class="invoice-summary-row total">
+                        <strong>Total Amount:</strong> <span id="totalAmount">0.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <h3>Notes</h3>
+                <div class="form-group">
+                    <textarea id="notes" rows="3" placeholder="Invoice notes..."></textarea>
+                </div>
+            </div>
+
+            <div class="action-buttons">
+                <button type="submit" class="btn-primary">Create Invoice</button>
+                <a href="po-received.html" class="btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        const API_URL = 'includes/api.php';
+        let currentInquiry = null;
+        const urlParams = new URLSearchParams(window.location.search);
+        const inquiryId = urlParams.get('inquiry_id');
+
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!inquiryId) {
+                document.getElementById('inquiryInfo').innerHTML = '<div class="error">No inquiry selected</div>';
+                return;
+            }
+            loadInquiry();
+            
+            document.getElementById('invoiceDate').value = new Date().toISOString().split('T')[0];
+            const dueDate = new Date();
+            dueDate.setDate(dueDate.getDate() + 30);
+            document.getElementById('dueDate').value = dueDate.toISOString().split('T')[0];
+            
+            generateInvoiceNumber();
+            document.getElementById('taxRate').addEventListener('input', calculateTotals);
+        });
+
+        function generateInvoiceNumber() {
+            const today = new Date();
+            const year = today.getFullYear();
+            const month = String(today.getMonth() + 1).padStart(2, '0');
+            const random = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+            document.getElementById('invoiceNo').value = `INV-${year}-${month}-${random}`;
+        }
+
+        async function loadInquiry() {
+            try {
+                const response = await fetch(`${API_URL}?action=getInquiryDetails&id=${inquiryId}`);
+                const data = await response.json();
+                if (data.success) {
+                    currentInquiry = data.data;
+                    displayInquiryInfo(currentInquiry);
+                    displayItems(currentInquiry.items || []);
+                    calculateTotals();
+                } else {
+                    document.getElementById('inquiryInfo').innerHTML = '<div class="error">Inquiry not found</div>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('inquiryInfo').innerHTML = '<div class="error">Error loading inquiry</div>';
+            }
+        }
+
+        function displayInquiryInfo(inquiry) {
+            const html = `
+                <div class="detail-row"><strong>Inquiry #:</strong> ${escapeHtml(inquiry.inquiry_no)}</div>
+                <div class="detail-row"><strong>Customer:</strong> ${escapeHtml(inquiry.customer_name)}</div>
+                <div class="detail-row"><strong>Email:</strong> ${escapeHtml(inquiry.customer_email)}</div>
+                <div class="detail-row"><strong>Phone:</strong> ${escapeHtml(inquiry.customer_phone || '-')}</div>
+                <div class="detail-row"><strong>Company:</strong> ${escapeHtml(inquiry.customer_company || '-')}</div>
+            `;
+            document.getElementById('inquiryInfo').innerHTML = html;
+        }
+
+        // ========== UPDATED displayItems FUNCTION ==========
+        function displayItems(items) {
+            const container = document.getElementById('itemsContainer');
+            if (!items || items.length === 0) {
+                container.innerHTML = '<p>No items found</p>';
+                return;
+            }
+            
+            const html = `
+                <table style="width:100%; border-collapse:collapse;">
+                    <thead>
+                        智
+                            <th style="padding:8px; text-align:left; border-bottom:2px solid #e0e0e0;">Description</th>
+                            <th style="padding:8px; text-align:right; border-bottom:2px solid #e0e0e0;">Quantity</th>
+                            <th style="padding:8px; text-align:right; border-bottom:2px solid #e0e0e0;">Unit Price</th>
+                            <th style="padding:8px; text-align:right; border-bottom:2px solid #e0e0e0;">Total</th>
+                        </thead>
+                    <tbody>
+                        ${items.map(item => `
+                            汽
+                                <td style="padding:8px; border-bottom:1px solid #ddd; white-space:pre-line;">${escapeHtml(item.description)}</td>
+                                <td style="padding:8px; border-bottom:1px solid #ddd; text-align:right;">${item.quantity}</td>
+                                <td style="padding:8px; border-bottom:1px solid #ddd; text-align:right;">${formatNumber(item.unit_price)}</td>
+                                <td style="padding:8px; border-bottom:1px solid #ddd; text-align:right;">${formatNumber(item.total_price)}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+            container.innerHTML = html;
+        }
+        // ========== END UPDATED displayItems ==========
+
+        // ========== UPDATED calculateTotals FUNCTION ==========
+        function calculateTotals() {
+            if (!currentInquiry) return;
+            
+            // Calculate subtotal from items
+            let subtotal = 0;
+            if (currentInquiry.items && currentInquiry.items.length > 0) {
+                subtotal = currentInquiry.items.reduce((sum, item) => sum + parseFloat(item.total_price || 0), 0);
+            } else {
+                subtotal = parseFloat(currentInquiry.total_amount || 0);
+            }
+            
+            const taxRate = parseFloat(document.getElementById('taxRate').value) || 0;
+            const taxAmount = subtotal * (taxRate / 100);
+            const total = subtotal + taxAmount;
+            
+            document.getElementById('subtotal').innerHTML = formatNumber(subtotal);
+            document.getElementById('taxRateDisplay').innerHTML = taxRate;
+            document.getElementById('taxAmount').innerHTML = formatNumber(taxAmount);
+            document.getElementById('totalAmount').innerHTML = formatNumber(total);
+        }
+        // ========== END UPDATED calculateTotals ==========
+
+        async function saveInvoice(event) {
+            event.preventDefault();
+            
+            const invoiceData = {
+                inquiry_id: inquiryId,
+                invoice_no: document.getElementById('invoiceNo').value,
+                invoice_date: document.getElementById('invoiceDate').value,
+                due_date: document.getElementById('dueDate').value,
+                tax_rate: parseFloat(document.getElementById('taxRate').value),
+                notes: document.getElementById('notes').value,
+                subtotal: parseFloat(currentInquiry.total_amount || 0),
+                tax_amount: parseFloat(document.getElementById('taxAmount').innerHTML),
+                total_amount: parseFloat(document.getElementById('totalAmount').innerHTML)
+            };
+            
+            try {
+                const response = await fetch(`${API_URL}?action=createInvoice`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(invoiceData)
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    alert(`Invoice ${invoiceData.invoice_no} created successfully!`);
+                    window.location.href = `generate-invoice.php?id=${result.data.id}`;
+                } else {
+                    alert('Error: ' + result.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error creating invoice');
+            }
+        }
+
+        function formatNumber(num) {
+            return parseFloat(num).toLocaleString('en-US', { minimumFractionDigits: 2 });
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        document.getElementById('invoiceForm').addEventListener('submit', saveInvoice);
+    </script>
+</body>
+</html>

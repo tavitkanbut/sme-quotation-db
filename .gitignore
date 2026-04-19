@@ -1,0 +1,5 @@
+"SCNN Business-win32-x64/" 
+SCNN Business-win32-x64/ 
+node_modules/ 
+.env 
+*.exe 

@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>View Inquiry - SCNN Business Workflow</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .inquiry-details {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            margin-bottom: 25px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .detail-row {
+            display: flex;
+            margin-bottom: 12px;
+            padding: 8px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .detail-label {
+            width: 150px;
+            font-weight: 600;
+            color: #555;
+        }
+        
+        .detail-value {
+            flex: 1;
+            color: #333;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-new { background: #e3f2fd; color: #1976d2; }
+        .status-quoted { background: #fff3e0; color: #f57c00; }
+        .status-po_received { background: #e8f5e9; color: #388e3c; }
+        .status-processing { background: #f3e5f5; color: #7b1fa2; }
+        .status-shipped { background: #e1f5fe; color: #0288d1; }
+        .status-invoiced { background: #fff9c4; color: #fbc02d; }
+        .status-paid { background: #c8e6c9; color: #2e7d32; }
+        .status-closed { background: #e0e0e0; color: #616161; }
+        .status-cancelled { background: #ffebee; color: #c62828; }
+        
+        .items-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        
+        .items-table th,
+        .items-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: left;
+        }
+        
+        .items-table th {
+            background: #f5f5f5;
+            font-weight: 600;
+        }
+        
+        .items-table td:last-child,
+        .items-table th:last-child {
+            text-align: right;
+        }
+        
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            justify-content: flex-end;
+        }
+        
+        .btn-quote {
+            background: #4caf50;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .btn-back {
+            background: #6c757d;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-block;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <i class="fas fa-eye"></i>
+                <h1>View Inquiry</h1>
+            </div>
+        </header>
+
+        <nav class="main-nav">
+            <a href="index.html" class="active"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="inquiries.html"><i class="fas fa-envelope"></i> Inquiries</a>
+            <a href="quotation-generate.html"><i class="fas fa-file-invoice"></i> Quotation</a>
+            <a href="quotations-list.html"><i class="fas fa-list"></i> Quotations</a>
+            <a href="po-received.html"><i class="fas fa-file-upload"></i> PO Received</a>
+            <a href="invoice-create.html"><i class="fas fa-receipt"></i> Invoice</a>
+            <a href="customers.html"><i class="fas fa-users"></i> Customers</a>
+            <a href="suppliers.html"><i class="fas fa-truck"></i> Suppliers</a>
+            <a href="template-editor.php"><i class="fas fa-palette"></i> Invoice Design</a>
+            <a href="settings.php"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+
+        <div id="inquiryContent" class="inquiry-details">
+            <div class="loading">Loading inquiry details...</div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'includes/api.php';
+        
+        // Get inquiry ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        const inquiryId = urlParams.get('id');
+        
+        if (!inquiryId) {
+            document.getElementById('inquiryContent').innerHTML = '<div class="error">No inquiry selected</div>';
+        } else {
+            loadInquiryDetails();
+        }
+        
+        async function markPOReceived() {
+            try {
+                const response = await fetch(`${API_URL}?action=getInquiryDetails&id=${inquiryId}`);
+                const data = await response.json();
+                
+                if (!data.success) {
+                    alert('Error loading inquiry details');
+                    return;
+                }
+                
+                const currentStatus = data.data.status;
+                
+                // Check if already in PO Received
+                if (currentStatus === 'po_received') {
+                    alert('⚠️ This inquiry already has a PO Received.\n\nYou can:\n1. View the PO in PO Received page\n2. Generate invoice from the PO\n3. Or update the PO status');
+                    return;
+                }
+                
+                // Check if status is appropriate for PO Received
+                if (currentStatus === 'new') {
+                    if (confirm('⚠️ This inquiry is still NEW (no quotation sent yet).\n\nDo you want to create a quotation first?\n\nClick OK to create quotation, Cancel to stay.')) {
+                        createQuotation(inquiryId);
+                        return;
+                    }
+                    return;
+                }
+                
+                if (currentStatus !== 'quoted') {
+                    alert(`❌ Cannot mark PO Received for status: ${currentStatus.toUpperCase()}\n\nPO can only be received after quotation is sent (Quoted status).`);
+                    return;
+                }
+                
+                // Proceed with PO Received
+                const poNumber = prompt('Enter PO Number:', '');
+                if (!poNumber) return;
+                
+                const poDate = prompt('Enter PO Date (YYYY-MM-DD):', new Date().toISOString().split('T')[0]);
+                if (!poDate) return;
+                
+                const saveResponse = await fetch(`${API_URL}?action=markPOReceived`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: inquiryId,
+                        po_number: poNumber,
+                        po_date: poDate,
+                        po_received_date: new Date().toISOString().split('T')[0]
+                    })
+                });
+                
+                const saveData = await saveResponse.json();
+                if (saveData.success) {
+                    alert(`✅ PO #${poNumber} received and recorded!\n\nYou can now view it in the PO Received page.`);
+                    location.reload();
+                } else {
+                    alert('Error: ' + saveData.message);
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error checking inquiry status');
+            }
+        }
+
+        async function loadInquiryDetails() {
+            console.log('Loading inquiry ID:', inquiryId); // Debug
+            try {
+                const response = await fetch(`${API_URL}?action=getInquiryDetails&id=${inquiryId}`);
+                console.log('Response status:', response.status); // Debug
+                const data = await response.json();
+                console.log('Data received:', data); // Debug
+                
+                if (data.success) {
+                    displayInquiry(data.data);
+                } else {
+                    document.getElementById('inquiryContent').innerHTML = '<div class="error">Inquiry not found: ' + (data.message || '') + '</div>';
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('inquiryContent').innerHTML = '<div class="error">Error loading inquiry: ' + error.message + '</div>';
+            }
+        }
+        
+        async function cancelInquiry() {
+            if (confirm('⚠️ Are you sure you want to CANCEL this inquiry?\n\nThis action cannot be undone.')) {
+                const reason = prompt('Please enter cancellation reason:', '');
+                
+                if (reason === null) return;
+                
+                const finalReason = reason.trim() === '' ? 'No reason provided' : reason;
+                const today = new Date().toISOString().split('T')[0];
+                
+                try {
+                    const response = await fetch(`${API_URL}?action=cancelInquiry`, {  // ← Check spelling: cancelInquiry (not cancelInquiry)
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            id: inquiryId,
+                            cancellation_reason: finalReason,
+                            cancellation_date: today
+                        })
+                    });
+                    
+                    const data = await response.json();
+                    console.log('Cancel response:', data);
+                    
+                    if (data.success) {
+                        alert(`Inquiry cancelled.\nReason: ${finalReason}`);
+                        location.reload();
+                    } else {
+                        alert('Error: ' + data.message);
+                    }
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Error cancelling inquiry: ' + error.message);
+                }
+            }
+        }
+
+        function displayInquiry(inquiry) {
+            const statusClass = `status-${inquiry.status}`;
+            const statusText = getStatusText(inquiry.status);
+            
+            const itemsHtml = inquiry.items && inquiry.items.length > 0 ? `
+                <table class="items-table">
+                    <thead>
+                        <tr><th>Description</th><th>Quantity</th><th>Unit Price</th><th>Total</th> </thead>
+                    <tbody>
+                        ${inquiry.items.map(item => `
+                            <tr><td>${escapeHtml(item.description)}</td>
+                            <td>${item.quantity}</td>
+                            <td>${formatNumber(item.unit_price)}</td>
+                            <td>${formatNumber(item.total_price)}</td>
+                        </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+                <div class="total-summary" style="text-align: right; margin-top: 15px; padding: 10px; background: #f8f9fa;">
+                    <strong>Total Amount: ${formatNumber(inquiry.total_amount)}</strong>
+                </div>
+            ` : '<p>No items found for this inquiry.</p>';
+            
+            const html = `
+                <h3><i class="fas fa-info-circle"></i> Inquiry Information</h3>
+                <div class="detail-row">
+                    <div class="detail-label">Inquiry Number:</div>
+                    <div class="detail-value"><strong>${escapeHtml(inquiry.inquiry_no)}</strong></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Inquiry Date:</div>
+                    <div class="detail-value">${formatDate(inquiry.inquiry_date)}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Status:</div>
+                    <div class="detail-value"><span class="status-badge ${statusClass}">${statusText}</span></div>
+                </div>
+                // Add this after the Status detail-row
+                ${inquiry.status === 'cancelled' ? `
+                <div class="detail-row" style="background: #ffebee; margin: 5px 0;">
+                    <div class="detail-label">Cancelled Date:</div>
+                    <div class="detail-value">${formatDate(inquiry.cancellation_date)}</div>
+                </div>
+                <div class="detail-row" style="background: #ffebee; margin: 5px 0;">
+                    <div class="detail-label">Cancellation Reason:</div>
+                    <div class="detail-value">${escapeHtml(inquiry.cancellation_reason || 'No reason provided')}</div>
+                </div>
+                ` : ''}
+                ${inquiry.po_number ? `
+                <div class="detail-row">
+                    <div class="detail-label">PO Number:</div>
+                    <div class="detail-value"><strong>${escapeHtml(inquiry.po_number)}</strong></div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">PO Date:</div>
+                    <div class="detail-value">${formatDate(inquiry.po_date)}</div>
+                </div>
+                ${inquiry.po_received_date ? `
+                <div class="detail-row">
+                    <div class="detail-label">PO Received Date:</div>
+                    <div class="detail-value">${formatDate(inquiry.po_received_date)}</div>
+                </div>
+                ` : ''}
+                ` : ''}
+                <div class="detail-row">
+                    <div class="detail-label">Priority:</div>
+                    <div class="detail-value">${escapeHtml(inquiry.priority || 'Normal')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Subject:</div>
+                    <div class="detail-value">${escapeHtml(inquiry.subject || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Description:</div>
+                    <div class="detail-value">${escapeHtml(inquiry.description || '-')}</div>
+                </div>
+                
+                <h3 style="margin-top: 25px;"><i class="fas fa-user"></i> Customer Information</h3>
+                <div class="detail-row">
+                    <div class="detail-label">Customer Name:</div>
+                    <div class="detail-value">${escapeHtml(inquiry.customer_name || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Email:</div>
+                    <div class="detail-value">${escapeHtml(inquiry.customer_email || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Phone:</div>
+                    <div class="detail-value">${escapeHtml(inquiry.customer_phone || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Company:</div>
+                    <div class="detail-value">${escapeHtml(inquiry.customer_company || '-')}</div>
+                </div>
+                <div class="detail-row">
+                    <div class="detail-label">Address:</div>
+                    <div class="detail-value">${escapeHtml(inquiry.customer_address || '-')}</div>
+                </div>
+                
+                <h3 style="margin-top: 25px;"><i class="fas fa-boxes"></i> Items / Services</h3>
+                ${itemsHtml}
+                
+                ${inquiry.notes ? `
+                <h3 style="margin-top: 25px;"><i class="fas fa-sticky-note"></i> Notes</h3>
+                <div class="detail-row">
+                    <div class="detail-value">${escapeHtml(inquiry.notes)}</div>
+                </div>
+                ` : ''}
+                
+                <div class="action-buttons">
+                    <button onclick="editInquiry()" class="btn-quote" style="background: #2196f3;">
+                        <i class="fas fa-edit"></i> Edit Inquiry
+                    </button>
+                    <button onclick="createQuotation(${inquiry.id})" class="btn-quote">
+                        <i class="fas fa-file-invoice"></i> Create Quotation
+                    </button>
+                    <button onclick="markPOReceived()" class="btn-quote" style="background: #ff9800;">
+                        <i class="fas fa-file-upload"></i> Mark PO Received
+                    </button>
+                    ${inquiry.status !== 'cancelled' && inquiry.status !== 'closed' ? `
+                    <button onclick="cancelInquiry()" class="btn-quote" style="background: #dc3545;">
+                        <i class="fas fa-ban"></i> Cancel Inquiry
+                    </button>
+                    ` : ''}
+                    <a href="po-received.html" class="btn-back" style="background: #2196f3;">
+                        <i class="fas fa-arrow-left"></i> Back to PO Received
+                    </a>
+                    <a href="inquiries.html" class="btn-back">Back to Inquiries</a>
+                </div>
+            `;
+            
+            document.getElementById('inquiryContent').innerHTML = html;
+        }
+        
+        function createQuotation(id) {
+            window.location.href = `quotation-generate.html?id=${id}`;
+        }
+        
+        function editInquiry() {
+            window.location.href = `inquiry-edit.html?id=${inquiryId}`;
+        }
+
+        function formatNumber(num) {
+            return parseFloat(num).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        
+        function formatDate(dateString) {
+            if (!dateString) return '-';
+            return new Date(dateString).toLocaleDateString();
+        }
+        
+        function getStatusText(status) {
+            const statusMap = {
+                'new': 'New',
+                'quoted': 'Quoted',
+                'po_received': 'PO Received',
+                'processing': 'Processing',
+                'shipped': 'Shipped',
+                'invoiced': 'Invoiced',
+                'paid': 'Paid',
+                'closed': 'Closed',
+                'cancelled': 'Cancelled'
+            };
+            return statusMap[status] || status;
+        }
+        
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+        
+        function createQuotation(id) {
+            window.location.href = `quotation-generate.html?id=${id}`;
+        }
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quotations List - SCNN Business Workflow</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .badge-standard { background: #667eea; color: white; padding: 4px 10px; border-radius: 20px; font-size: 11px; display: inline-block; }
+        .badge-special { background: #9c27b0; color: white; padding: 4px 10px; border-radius: 20px; font-size: 11px; display: inline-block; }
+        .filter-btn { padding: 8px 16px; border: none; border-radius: 25px; cursor: pointer; margin-right: 10px; }
+        .filter-btn.active { background: #667eea; color: white; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo"><i class="fas fa-file-invoice-dollar"></i><h1>Quotations List</h1></div>
+        </header>
+
+        <nav class="main-nav">
+            <a href="index.html"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="inquiries.html"><i class="fas fa-envelope"></i> Inquiries</a>
+            <a href="quotation-generate.html"><i class="fas fa-file-invoice"></i> Quotation Standard</a>
+            <a href="quotations-list.html" class="active"><i class="fas fa-list"></i> Quotations</a>
+            <a href="customers.html"><i class="fas fa-users"></i> Customers</a>
+            <a href="settings.php"><i class="fas fa-cog"></i> Settings</a>
+        </nav>
+
+        <div class="quick-actions" style="margin-bottom:20px">
+            <a href="quotation-generate.html" class="btn-primary">+ New Standard</a>
+            <a href="quotation-special-create.html" class="btn-primary" style="background:#9c27b0">+ New Special</a>
+        </div>
+
+        <div style="margin-bottom:20px">
+            <button class="filter-btn active" onclick="filterAll()">All</button>
+            <button class="filter-btn" onclick="filterStandard()">Standard</button>
+            <button class="filter-btn" onclick="filterSpecial()">Special</button>
+            <input type="text" id="search" placeholder="Search..." style="padding:8px; margin-left:10px; width:200px;">
+        </div>
+
+        <div class="inquiries-table">
+            <table style="width:100%">
+                <thead><tr><th>#</th><th>Type</th><th>Customer</th><th>Date</th><th>Total</th><th>Actions</th></tr></thead>
+                <tbody id="list"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        let standard = [], special = [], all = [];
+
+        async function load() {
+            // โหลด standard (จาก inquiries)
+            let res1 = await fetch('includes/api.php?action=getInquiries');
+            let data1 = await res1.json();
+            if (data1.success) {
+                standard = data1.data.filter(i => i.quotation_no).map(i => ({
+                    no: i.quotation_no, type: 'standard', customer: i.customer_name, 
+                    date: i.quotation_date, total: i.total_amount, id: i.id
+                }));
+            }
+
+            // โหลด special
+            let res2 = await fetch('includes/api.php?action=getQuotationsSpecial');
+            let data2 = await res2.json();
+            if (data2.success) {
+                special = data2.data.map(s => ({
+                    no: s.quotation_no, type: 'special', customer: s.customer_name,
+                    date: s.quotation_date, total: s.total_amount, id: s.id
+                }));
+            }
+
+            all = [...standard, ...special];
+            all.sort((a,b) => new Date(b.date) - new Date(a.date));
+            show(all);
+        }
+
+        function show(list) {
+            let html = '';
+            for (let q of list) {
+                html += `<tr>
+                    <td><strong>${q.no}</strong></td>
+                    <td><span class="badge-${q.type}">${q.type == 'standard' ? '📄 Standard' : '🖼️ Special'}</span></td>
+                    <td>${q.customer || '-'}</td>
+                    <td>${q.date ? new Date(q.date).toLocaleDateString() : '-'}</td>
+                    <td>${parseFloat(q.total || 0).toLocaleString()} THB</td>
+                    <td>
+                        <button onclick="view('${q.type}', ${q.id})" class="action-btn btn-view">View</button>
+                        <button onclick="printIt('${q.type}', ${q.id})" class="action-btn btn-print">Print</button>
+                    </td>
+                </tr>`;
+            }
+            document.getElementById('list').innerHTML = html || '<tr><td colspan="6">No data</td></tr>';
+        }
+
+        function filterAll() { show(all); setActive(0); }
+        function filterStandard() { show(all.filter(q => q.type == 'standard')); setActive(1); }
+        function filterSpecial() { show(all.filter(q => q.type == 'special')); setActive(2); }
+
+        function setActive(idx) {
+            let btns = document.querySelectorAll('.filter-btn');
+            btns.forEach((b,i)=> b.classList.toggle('active', i==idx));
+        }
+
+        function view(type, id) {
+            if(type=='standard') window.location.href = `quotation-generate.html?id=${id}`;
+            else window.location.href = `quotation-special-view.html?id=${id}`;
+        }
+
+        function printIt(type, id) {
+            if(type=='standard') window.open(`generate-pdf.php?id=${id}`, '_blank');
+            else alert('Print Special - coming soon');
+        }
+
+        document.getElementById('search').oninput = (e) => {
+            let txt = e.target.value.toLowerCase();
+            show(all.filter(q => q.no.toLowerCase().includes(txt) || (q.customer||'').toLowerCase().includes(txt)));
+        };
+
+        load();
+    </script>
+</body>
+</html>
